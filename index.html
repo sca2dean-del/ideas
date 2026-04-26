@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Creative Technique Timer — SCA</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: #f5f4f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── SETUP ── */
+    .setup-title {
+      font-size: 28px;
+      font-weight: 600;
+      color: #111;
+      margin-bottom: 6px;
+    }
+    .setup-sub {
+      font-size: 15px;
+      color: #666;
+      margin-bottom: 2rem;
+      line-height: 1.6;
+    }
+    label {
+      font-size: 13px;
+      color: #888;
+      display: block;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      font-size: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #ddd;
+      background: #fff;
+      color: #111;
+      font-family: inherit;
+      resize: vertical;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { outline: none; border-color: #7F77DD; }
+    textarea::placeholder { color: #bbb; }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 1.5rem 0;
+    }
+    .time-btn {
+      padding: 14px 8px;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      background: #fff;
+      color: #444;
+      font-size: 15px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-weight: 500;
+    }
+    .time-btn:hover { border-color: #7F77DD; color: #3C3489; background: #EEEDFE; }
+    .time-btn.sel { background: #EEEDFE; border-color: #7F77DD; color: #3C3489; }
+
+    .start-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 10px;
+      background: #1a1a2e;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.3px;
+    }
+    .start-btn:hover { background: #2d2d4e; transform: translateY(-1px); }
+    .start-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    /* ── MEME SPLASH ── */
+    .meme-card {
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      margin-bottom: 1rem;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+    }
+    .meme-img-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 280px;
+      background: #1a1a2e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .meme-img-wrap img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: cover;
+      display: block;
+    }
+    .cap {
+      position: absolute;
+      left: 0; right: 0;
+      text-align: center;
+      font-family: Impact, 'Arial Black', 'Franklin Gothic Heavy', sans-serif;
+      font-size: clamp(22px, 5vw, 34px);
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      line-height: 1.15;
+      padding: 0 14px;
+      text-shadow:
+        3px 3px 0 #000,
+        -3px -3px 0 #000,
+        3px -3px 0 #000,
+        -3px 3px 0 #000,
+        0 3px 0 #000,
+        0 -3px 0 #000,
+        3px 0 0 #000,
+        -3px 0 0 #000;
+    }
+    .cap-top { top: 14px; }
+    .cap-bot { bottom: 14px; }
+
+    .technique-banner {
+      background: #1a1a2e;
+      padding: 18px 20px 20px;
+    }
+    .tech-num {
+      font-size: 11px;
+      color: #7777aa;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 5px;
+    }
+    .tech-name {
+      font-size: 24px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+      line-height: 1.2;
+    }
+    .tech-prompt {
+      font-size: 14px;
+      color: #aaaace;
+      line-height: 1.7;
+    }
+
+    .go-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 10px;
+      background: #7F77DD;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.3px;
+    }
+    .go-btn:hover { background: #6a62c4; transform: translateY(-1px); }
+
+    /* ── TIMER ── */
+    .prop-tag {
+      font-size: 13px;
+      color: #888;
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      padding: 7px 12px;
+      margin-bottom: 1.25rem;
+      display: inline-block;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .progress-dots {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #ddd;
+      transition: background 0.3s;
+    }
+    .dot.done { background: #7F77DD; }
+    .dot.active { background: #AFA9EC; }
+
+    .ring-wrap {
+      display: flex; justify-content: center; align-items: center;
+      margin: 0 auto 1.5rem;
+      position: relative;
+      width: 130px; height: 130px;
+    }
+    svg.ring {
+      transform: rotate(-90deg);
+      position: absolute; top: 0; left: 0;
+    }
+    .ring-bg { fill: none; stroke: #e8e8e8; stroke-width: 7; }
+    .ring-progress {
+      fill: none;
+      stroke: #7F77DD;
+      stroke-width: 7;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s linear, stroke 0.5s;
+    }
+    .ring-inner {
+      position: absolute;
+      text-align: center;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      width: 100%; height: 100%;
+    }
+    .ring-time {
+      font-size: 26px;
+      font-weight: 700;
+      color: #111;
+      font-variant-numeric: tabular-nums;
+    }
+    .ring-lbl { font-size: 11px; color: #999; margin-top: 2px; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+    .ctrl {
+      flex: 1;
+      padding: 13px 8px;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      background: #fff;
+      color: #444;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ctrl:hover { background: #f5f4f0; border-color: #bbb; }
+    .ctrl.accent { border-color: #7F77DD; color: #3C3489; background: #EEEDFE; }
+    .ctrl.accent:hover { background: #dddaf8; }
+
+    /* ── COMPLETE ── */
+    .complete-wrap {
+      text-align: center;
+      padding: 4rem 1rem;
+    }
+    .complete-star {
+      font-size: 48px;
+      margin-bottom: 1rem;
+      color: #7F77DD;
+    }
+    .complete-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: #111;
+      margin-bottom: 0.5rem;
+    }
+    .complete-sub {
+      font-size: 15px;
+      color: #666;
+      line-height: 1.7;
+      margin-bottom: 2rem;
+      max-width: 360px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    @media (max-width: 480px) {
+      .time-grid { grid-template-columns: repeat(2, 1fr); }
+      .controls { flex-wrap: wrap; }
+      .ctrl { min-width: calc(50% - 5px); }
+    }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- SETUP -->
+  <div class="screen active" id="s-setup">
+    <p class="setup-title">Creative Technique Timer</p>
+    <p class="setup-sub">Type in your proposition. Pick your time. Let the memes guide you through 16 techniques.</p>
+
+    <label>Your proposition or platform idea</label>
+    <textarea id="prop-input" placeholder="e.g. Heinz Ketchup: the only ketchup worth waiting for..."></textarea>
+
+    <br><br>
+    <label>Time per technique</label>
+    <div class="time-grid">
+      <button class="time-btn" data-mins="3">3 min</button>
+      <button class="time-btn" data-mins="5">5 min</button>
+      <button class="time-btn" data-mins="10">10 min</button>
+      <button class="time-btn" data-mins="20">20 min</button>
+    </div>
+
+    <button class="start-btn" id="start-btn" disabled>Choose a time to begin</button>
+  </div>
+
+  <!-- MEME SPLASH -->
+  <div class="screen" id="s-meme">
+    <div class="meme-card">
+      <div class="meme-img-wrap" id="meme-img-wrap">
+        <img id="meme-img" src="" alt="meme" onerror="this.style.display='none'"/>
+        <div class="cap cap-top" id="cap-top"></div>
+        <div class="cap cap-bot" id="cap-bot"></div>
+      </div>
+      <div class="technique-banner">
+        <div class="tech-num" id="splash-num"></div>
+        <div class="tech-name" id="splash-name"></div>
+        <div class="tech-prompt" id="splash-prompt"></div>
+      </div>
+    </div>
+    <button class="go-btn" id="go-btn">Start the clock — let's go</button>
+  </div>
+
+  <!-- TIMER -->
+  <div class="screen" id="s-timer">
+    <div class="prop-tag" id="run-prop"></div>
+    <div class="progress-dots" id="dots"></div>
+
+    <div class="ring-wrap">
+      <svg class="ring" width="130" height="130" viewBox="0 0 130 130">
+        <circle class="ring-bg" cx="65" cy="65" r="54"/>
+        <circle class="ring-progress" id="ring-fill" cx="65" cy="65" r="54"/>
+      </svg>
+      <div class="ring-inner">
+        <span class="ring-time" id="ring-time">--:--</span>
+        <span class="ring-lbl">remaining</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl" id="pause-btn">Pause</button>
+      <button class="ctrl accent" id="next-btn">Next technique</button>
+      <button class="ctrl" id="reset-btn">Reset</button>
+    </div>
+  </div>
+
+  <!-- COMPLETE -->
+  <div class="screen" id="s-complete">
+    <div class="complete-wrap">
+      <div class="complete-star">★</div>
+      <p class="complete-title">Session complete.</p>
+      <p class="complete-sub">16 techniques. One proposition. Now go make something that matters.</p>
+      <button class="go-btn" onclick="hardReset()" style="max-width:220px;margin:auto;display:block;">Start again</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const TECHNIQUES = [
+  {
+    name: "Beat up the enemy",
+    prompt: "Who or what is the villain in your proposition's world? Name them. Now destroy them — visually, verbally, conceptually. Make the competition look stupid, scared, or irrelevant.",
+    img: "https://i.imgflip.com/1ur9b0.jpg",
+    capTop: "YOUR COMPETITOR",
+    capBot: "IS SHAKING RIGHT NOW"
+  },
+  {
+    name: "Illogical conclusion",
+    prompt: "Take your proposition to its most absurd, impossible extreme. Follow the logic off a cliff. What happens in a world where your idea is taken way, way too far?",
+    img: "https://i.imgflip.com/1jwhww.jpg",
+    capTop: "WHAT IF WE JUST...",
+    capBot: "TOOK IT TOO FAR?"
+  },
+  {
+    name: "Logical conclusion",
+    prompt: "If your proposition is true, what inevitably follows? Follow the chain of cause and effect, step by step, until you land somewhere surprising but completely earned.",
+    img: "https://i.imgflip.com/3si4.jpg",
+    capTop: "IF YOUR PROP IS TRUE...",
+    capBot: "THEN WHAT HAPPENS NEXT?"
+  },
+  {
+    name: "Use the medium",
+    prompt: "What format is this ad living in — poster, phone screen, radio, cinema, packaging? Now make that format do the work. The medium isn't just the carrier. It's the idea.",
+    img: "https://i.imgflip.com/2hgfw.jpg",
+    capTop: "THE FORMAT",
+    capBot: "IS THE IDEA"
+  },
+  {
+    name: "Remove all the words",
+    prompt: "Kill every word. No headline, no tagline, no body copy. Can your proposition be understood, felt, and remembered in pure image alone?",
+    img: "https://i.imgflip.com/9ehk.jpg",
+    capTop: "NO WORDS.",
+    capBot: "JUST PICTURE."
+  },
+  {
+    name: "Remove all the pictures",
+    prompt: "No visuals. Words only. Write your way to the idea — headlines, copy, dialogue, a single perfect sentence. Make language do everything.",
+    img: "https://i.imgflip.com/1otk96.jpg",
+    capTop: "FORGET THE VISUALS",
+    capBot: "MAKE EVERY WORD COUNT"
+  },
+  {
+    name: "Playing with scale",
+    prompt: "Make something enormous tiny. Make something tiny enormous. Distort the expected size of your product, your problem, or your audience's world. What does that reveal?",
+    img: "https://i.imgflip.com/26am.jpg",
+    capTop: "MAKE IT MASSIVE",
+    capBot: "OR MAKE IT MICROSCOPIC"
+  },
+  {
+    name: "Create a skewed world",
+    prompt: "Build a reality where your proposition is the law of physics. Everything in this world bends around your product or truth. What does daily life look like there?",
+    img: "https://i.imgflip.com/30b1gx.jpg",
+    capTop: "NORMAL WORLD",
+    capBot: "YOUR PROPOSITION'S WORLD"
+  },
+  {
+    name: "What's it like?",
+    prompt: "Find the perfect analogy. Your proposition is like ___. Try ten completely different comparisons — objects, animals, phenomena, moments. Which one is so right it hurts?",
+    img: "https://i.imgflip.com/1g8my4.jpg",
+    capTop: "YOUR PROPOSITION",
+    capBot: "IS LIKE... WHAT EXACTLY?"
+  },
+  {
+    name: "Tell the truth",
+    prompt: "Say the quiet part loud. What does everyone already know but no one in your category ever admits? Be honest in a way that makes people stop dead.",
+    img: "https://i.imgflip.com/2wifvo.jpg",
+    capTop: "EVERYBODY KNOWS IT",
+    capBot: "NOBODY SAYS IT. YOU DO."
+  },
+  {
+    name: "Put the audience in the idea",
+    prompt: "Don't show them an idea. Put them inside it. How does the execution make the viewer the protagonist — active, implicated, changed?",
+    img: "https://i.imgflip.com/1ur9b0.jpg",
+    capTop: "STOP SHOWING THEM STUFF",
+    capBot: "PUT THEM INSIDE IT"
+  },
+  {
+    name: "Go on, prove it",
+    prompt: "Your proposition is a claim. Prove it. Not with words — with a demonstration, a test, a stunt, a visual proof. Show don't tell, but make the showing irrefutable.",
+    img: "https://i.imgflip.com/1bhk.jpg",
+    capTop: "BOLD CLAIM?",
+    capBot: "PROVE IT. RIGHT NOW."
+  },
+  {
+    name: "Use a celebrity",
+    prompt: "Who is the one person on earth who makes your proposition undeniable — and why them specifically? Now work out how they prove the idea, not just decorate it.",
+    img: "https://i.imgflip.com/28j0te.jpg",
+    capTop: "NOT JUST ANY CELEB",
+    capBot: "THE ONE WHO PROVES IT"
+  },
+  {
+    name: "Celebrate the problem",
+    prompt: "Don't solve the problem. Love it. Throw a party for it. What if the thing everyone hates about the category is actually the most interesting thing about it?",
+    img: "https://i.imgflip.com/3lmzyx.jpg",
+    capTop: "THE PROBLEM",
+    capBot: "IS THE PARTY"
+  },
+  {
+    name: "Make it a game",
+    prompt: "Turn your proposition into something people can play, compete in, win, or lose. What are the rules? What's the prize? How does playing it become the message?",
+    img: "https://i.imgflip.com/24y43o.jpg",
+    capTop: "WHAT IF YOUR AD",
+    capBot: "WAS A GAME?"
+  },
+  {
+    name: "Shock the f**k out of people",
+    prompt: "What's the most unexpected, uncomfortable, or confrontational expression of this proposition? Go there. Then ask: is it shocking because it's cheap — or because it's true?",
+    img: "https://i.imgflip.com/1yxkcp.jpg",
+    capTop: "TOO FAR?",
+    capBot: "OR NOT FAR ENOUGH?"
+  }
+];
+
+const CIRC = 2 * Math.PI * 54;
+let selMins = 0, cur = 0, totalSecs = 0, remainSecs = 0;
+let ticker = null, paused = false;
+
+const ringFill = document.getElementById('ring-fill');
+ringFill.style.strokeDasharray = CIRC;
+ringFill.style.strokeDashoffset = 0;
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// Time selection
+document.querySelectorAll('.time-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.time-btn').forEach(x => x.classList.remove('sel'));
+    b.classList.add('sel');
+    selMins = parseInt(b.dataset.mins);
+    const sb = document.getElementById('start-btn');
+    sb.disabled = false;
+    sb.textContent = 'Start session';
+  });
+});
+
+// Start
+document.getElementById('start-btn').addEventListener('click', () => {
+  if (!selMins) return;
+  cur = 0;
+  const prop = document.getElementById('prop-input').value.trim() || 'Your proposition';
+  document.getElementById('run-prop').textContent = '» ' + prop;
+  buildDots();
+  showSplash();
+});
+
+// Go button (splash → timer)
+document.getElementById('go-btn').addEventListener('click', startTimer);
+
+// Timer controls
+document.getElementById('pause-btn').addEventListener('click', togglePause);
+document.getElementById('next-btn').addEventListener('click', nextTech);
+document.getElementById('reset-btn').addEventListener('click', hardReset);
+
+function showSplash() {
+  const t = TECHNIQUES[cur];
+  document.getElementById('splash-num').textContent = 'Technique ' + (cur + 1) + ' of ' + TECHNIQUES.length;
+  document.getElementById('splash-name').textContent = t.name;
+  document.getElementById('splash-prompt').textContent = t.prompt;
+  document.getElementById('cap-top').textContent = t.capTop;
+  document.getElementById('cap-bot').textContent = t.capBot;
+  const img = document.getElementById('meme-img');
+  img.style.display = 'block';
+  img.src = t.img;
+  show('s-meme');
+}
+
+function buildDots() {
+  const wrap = document.getElementById('dots');
+  wrap.innerHTML = '';
+  TECHNIQUES.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.id = 'dot-' + i;
+    wrap.appendChild(d);
+  });
+}
+
+function updateDots() {
+  TECHNIQUES.forEach((_, i) => {
+    const d = document.getElementById('dot-' + i);
+    if (!d) return;
+    d.className = 'dot' + (i < cur ? ' done' : i === cur ? ' active' : '');
+  });
+}
+
+function startTimer() {
+  paused = false;
+  document.getElementById('pause-btn').textContent = 'Pause';
+  totalSecs = selMins * 60;
+  remainSecs = totalSecs;
+  updateDots();
+  updateRing();
+  clearInterval(ticker);
+  ticker = setInterval(tick, 1000);
+  show('s-timer');
+}
+
+function tick() {
+  if (paused) return;
+  remainSecs--;
+  if (remainSecs <= 0) {
+    remainSecs = 0;
+    updateRing();
+    clearInterval(ticker);
+    return;
+  }
+  updateRing();
+}
+
+function updateRing() {
+  const m = Math.floor(remainSecs / 60);
+  const s = remainSecs % 60;
+  document.getElementById('ring-time').textContent =
+    String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  const pct = totalSecs > 0 ? remainSecs / totalSecs : 0;
+  ringFill.style.strokeDashoffset = CIRC * (1 - pct);
+  ringFill.style.stroke = pct > 0.5 ? '#7F77DD' : pct > 0.25 ? '#EF9F27' : '#E24B4A';
+}
+
+function togglePause() {
+  paused = !paused;
+  document.getElementById('pause-btn').textContent = paused ? 'Resume' : 'Pause';
+  if (!paused && remainSecs > 0) {
+    ticker = setInterval(tick, 1000);
+  } else {
+    clearInterval(ticker);
+  }
+}
+
+function nextTech() {
+  clearInterval(ticker);
+  cur++;
+  if (cur >= TECHNIQUES.length) {
+    show('s-complete');
+    return;
+  }
+  showSplash();
+}
+
+function hardReset() {
+  clearInterval(ticker);
+  cur = 0; selMins = 0; paused = false;
+  document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('sel'));
+  const sb = document.getElementById('start-btn');
+  sb.disabled = true;
+  sb.textContent = 'Choose a time to begin';
+  show('s-setup');
+}
+</script>
+</body>
+</html>
